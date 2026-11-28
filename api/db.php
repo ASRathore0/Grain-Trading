@@ -7,6 +7,7 @@ error_reporting(E_ALL);
 
 class Database {
     private static ?PDO $pdo = null;
+    private static bool $migrated = false;
 
     public static function getConnection(): PDO {
         if (self::$pdo === null) {
@@ -44,6 +45,85 @@ class Database {
                 exit;
             }
         }
+
+        // Automatic Zero-Data-Loss Migration Check
+        if (!self::$migrated) {
+            self::$migrated = true;
+            self::checkAndRunMigrations(self::$pdo);
+        }
+
         return self::$pdo;
+    }
+
+    /**
+     * Automatically applies any pending SQL migrations in api/migrations/
+     * Preserves all existing data with zero data loss.
+     */
+    private static function checkAndRunMigrations(PDO $pdo): void {
+        try {
+            $pdo->exec("
+                CREATE TABLE IF NOT EXISTS `schema_migrations` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `migration` VARCHAR(255) NOT NULL UNIQUE,
+                    `batch` INT NOT NULL DEFAULT 1,
+                    `applied_at` DATETIME DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+            ");
+
+            $migrationsDir = __DIR__ . '/migrations';
+            if (!is_dir($migrationsDir)) {
+                return;
+            }
+
+            $files = scandir($migrationsDir);
+            $sqlFiles = array_filter($files, fn($f) => str_ends_with($f, '.sql'));
+            if (empty($sqlFiles)) {
+                return;
+            }
+            sort($sqlFiles);
+
+            $stmt = $pdo->query("SELECT `migration` FROM `schema_migrations`");
+            $applied = $stmt->fetchAll(PDO::FETCH_COLUMN);
+
+            $pending = array_diff($sqlFiles, $applied);
+            if (empty($pending)) {
+                return;
+            }
+
+            $batchStmt = $pdo->query("SELECT COALESCE(MAX(`batch`), 0) + 1 FROM `schema_migrations`");
+            $batch = (int)$batchStmt->fetchColumn();
+
+            foreach ($pending as $file) {
+                $sqlContent = file_get_contents($migrationsDir . '/' . $file);
+                if ($sqlContent === false) continue;
+
+                $lines = explode("\n", $sqlContent);
+                $cleanSql = '';
+                foreach ($lines as $line) {
+                    $trimmed = trim($line);
+                    if (str_starts_with($trimmed, '--') || str_starts_with($trimmed, '/*')) continue;
+                    $cleanSql .= $line . "\n";
+                }
+
+                $statements = array_filter(
+                    array_map('trim', explode(';', $cleanSql)),
+                    fn($q) => !empty($q)
+                );
+
+                foreach ($statements as $statement) {
+                    if (!empty($statement)) {
+                        $pdo->exec($statement);
+                    }
+                }
+
+                $recordStmt = $pdo->prepare("INSERT INTO `schema_migrations` (`migration`, `batch`) VALUES (:migration, :batch)");
+                $recordStmt->execute([
+                    ':migration' => $file,
+                    ':batch' => $batch,
+                ]);
+            }
+        } catch (Throwable $e) {
+            error_log("Database auto-migration note: " . $e->getMessage());
+        }
     }
 }

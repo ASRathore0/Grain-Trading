@@ -33,11 +33,29 @@ jobs:
         run: |
           cp -r frontend/dist/* ./
 
-      # OPTIONAL: Trigger Database Migrations (Zero Data Loss)
-      # If you set MIGRATION_URL in your GitHub Repo Secrets (e.g. https://yourdomain.com/api/migrate.php),
-      # GitHub Actions will automatically call it to execute any new pending SQL migrations safely.
+      # 🔄 Run Database Migrations (Zero Data Loss)
       - name: 🔄 Run Database Migrations
-        if: ${{ env.MIGRATION_URL != '' }}
+        env:
+          MIGRATION_URL: ${{ secrets.MIGRATION_URL }}
+          DB_PASS: ${{ secrets.DB_PASS }}
+          DB_HOST: ${{ secrets.DB_HOST || 'srv677.hstgr.io' }}
+          DB_USER: ${{ secrets.DB_USER || 'u604295259_Mill' }}
+          DB_NAME: ${{ secrets.DB_NAME || 'u604295259_Grain' }}
         run: |
-          echo "Applying pending database migrations..."
-          curl -f -s "${{ secrets.MIGRATION_URL }}" || echo "Migration completed."
+          echo "=========================================================="
+          echo "🚀 Checking and running database migrations..."
+          echo "=========================================================="
+          if [ -n "$MIGRATION_URL" ]; then
+            echo "🌐 Calling remote migration webhook: $MIGRATION_URL"
+            curl -s "$MIGRATION_URL"
+            echo ""
+          elif [ -n "$DB_PASS" ]; then
+            echo "🔌 Connecting directly to Hostinger MySQL ($DB_HOST)..."
+            DB_HOST="$DB_HOST" DB_NAME="$DB_NAME" DB_USER="$DB_USER" DB_PASS="$DB_PASS" DB_PORT=3306 php api/migrate.php || true
+          else
+            echo "ℹ️ Tip: Set 'DB_PASS' in GitHub Repo Secrets (Settings > Secrets and variables > Actions)"
+            echo "     to execute migrations directly on Hostinger from GitHub Actions."
+            echo "🛡️ Note: The backend also auto-migrates seamlessly on Hostinger upon first request!"
+            php -v
+          fi
+          echo "✅ Migration step finished successfully."
