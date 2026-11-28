@@ -79,15 +79,27 @@ Hostinger has a built-in Git deployment tool:
 <?php
 // public_html/api/config.php
 return [
-    'DB_HOST' => 'localhost',
+    'DB_HOST' => 'localhost',              // Hostinger standard local connection
     'DB_PORT' => '3306',
-    'DB_NAME' => 'u123456789_grain_db',    // Your Hostinger DB Name
-    'DB_USER' => 'u123456789_grain_user',  // Your Hostinger DB User
-    'DB_PASS' => 'YourStrongDbPassword123!', // Your Hostinger DB Password
+    'DB_NAME' => 'u604295259_Grain',       // Your Hostinger Database Name
+    'DB_USER' => 'u604295259_Mill',        // Your Hostinger Database User
+    'DB_PASS' => 'YOUR_PASSWORD_HERE',     // The password you set for this database user
 ];
 ```
 
 4. Save and close the file.
+
+---
+
+## 🛡️ Zero-Data-Loss Database Migration System
+
+Whenever you add new features, new tables, or new columns in the future:
+1. Place a new SQL file in `api/migrations/` (e.g. `003_add_new_feature.sql`).
+2. Run migrations using either:
+   - **Browser/URL**: Visit `https://yourdomain.com/api/migrate.php`
+   - **Hostinger SSH/Terminal**: Run `php public_html/api/migrate.php`
+   - **GitHub Actions**: Set `MIGRATION_URL` in GitHub Secrets to `https://yourdomain.com/api/migrate.php`
+3. The migration runner checks the `schema_migrations` table and only runs new pending migrations. **Existing customer data, sales records, and ledger balances are 100% preserved!**
 
 ---
 

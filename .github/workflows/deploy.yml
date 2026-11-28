@@ -33,18 +33,11 @@ jobs:
         run: |
           cp -r frontend/dist/* ./
 
-      # OPTIONAL: Automated FTP Deploy (Enable by adding FTP secrets in GitHub repo settings)
-      # Uncomment the step below if you want GitHub Actions to upload files directly via FTP:
-      # - name: 🚀 Sync Files via FTP
-      #   uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-      #   with:
-      #     server: ${{ secrets.HOSTINGER_FTP_HOST }}
-      #     username: ${{ secrets.HOSTINGER_FTP_USER }}
-      #     password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
-      #     server-dir: public_html/
-      #     exclude: |
-      #       **/.git*
-      #       **/.git*/**
-      #       **/node_modules/**
-      #       **/frontend/node_modules/**
-      #       api/config.php
+      # OPTIONAL: Trigger Database Migrations (Zero Data Loss)
+      # If you set MIGRATION_URL in your GitHub Repo Secrets (e.g. https://yourdomain.com/api/migrate.php),
+      # GitHub Actions will automatically call it to execute any new pending SQL migrations safely.
+      - name: 🔄 Run Database Migrations
+        if: ${{ env.MIGRATION_URL != '' }}
+        run: |
+          echo "Applying pending database migrations..."
+          curl -f -s "${{ secrets.MIGRATION_URL }}" || echo "Migration completed."

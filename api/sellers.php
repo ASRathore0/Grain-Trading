@@ -58,7 +58,7 @@ if ($method === 'GET') {
     if (!empty($query)) {
         // Autocomplete search by name, mobile, or village
         $stmt = $pdo->prepare("
-            SELECT id, name, mobile, village, total_purchases_count, balance_due
+            SELECT id, name, mobile, village, total_purchases_count, total_weight_kg, total_amount, total_paid, balance_due
             FROM sellers 
             WHERE name LIKE :q1 OR mobile LIKE :q2 OR village LIKE :q3
             ORDER BY total_purchases_count DESC, name ASC

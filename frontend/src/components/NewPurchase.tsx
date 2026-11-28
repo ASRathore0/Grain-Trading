@@ -18,6 +18,7 @@ import {
   AlertCircle,
   Scale,
   Check,
+  UserCheck,
   Delete,
   Hash,
 } from 'lucide-react';
@@ -71,12 +72,13 @@ export const NewPurchase: React.FC = () => {
     weightInputRef.current?.focus();
   }, []);
 
-  // Autocomplete search
+  // Autocomplete search across Name, Mobile, or Village
   useEffect(() => {
-    if (sellerName.trim().length >= 2 && !selectedSeller) {
+    const query = sellerName.trim() || sellerMobile.trim();
+    if (query.length >= 2 && !selectedSeller) {
       const timer = setTimeout(async () => {
         try {
-          const res = await api.searchSellers(sellerName.trim());
+          const res = await api.searchSellers(query);
           if (res.success && res.sellers) {
             setSellerSuggestions(res.sellers);
             setShowSuggestions(res.sellers.length > 0);
@@ -86,11 +88,11 @@ export const NewPurchase: React.FC = () => {
         }
       }, 200);
       return () => clearTimeout(timer);
-    } else {
+    } else if (!selectedSeller) {
       setSellerSuggestions([]);
       setShowSuggestions(false);
     }
-  }, [sellerName, selectedSeller]);
+  }, [sellerName, sellerMobile, selectedSeller]);
 
   const handleSelectSeller = (seller: Seller) => {
     setSelectedSeller(seller);
@@ -98,8 +100,18 @@ export const NewPurchase: React.FC = () => {
     setSellerMobile(seller.mobile || '');
     setSellerVillage(seller.village || '');
     setShowSuggestions(false);
-    showToast(`विक्रेता चुना: ${seller.name}`, 'info');
+    showToast(`मौजूदा किसान चुना: ${seller.name}`, 'info');
     weightInputRef.current?.focus();
+  };
+
+  const handleClearSeller = () => {
+    setSelectedSeller(null);
+    setSellerName('');
+    setSellerMobile('');
+    setSellerVillage('');
+    setSellerNotes('');
+    setSellerSuggestions([]);
+    setShowSuggestions(false);
   };
 
   const handleAddPacket = (weightToAdd?: number) => {
@@ -336,7 +348,10 @@ export const NewPurchase: React.FC = () => {
               <input
                 type="tel"
                 value={sellerMobile}
-                onChange={(e) => setSellerMobile(e.target.value)}
+                onChange={(e) => {
+                  setSellerMobile(e.target.value);
+                  setSelectedSeller(null);
+                }}
                 placeholder={t('seller_mobile_placeholder')}
                 className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-xs sm:text-sm font-semibold focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
@@ -360,6 +375,99 @@ export const NewPurchase: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Quick match suggestion chips when typing seller name or mobile */}
+        {!selectedSeller && sellerSuggestions.length > 0 && (
+          <div className="p-3 bg-slate-50 border border-slate-200/90 rounded-xl space-y-2 animate-in fade-in duration-150">
+            <div className="text-2xs font-bold text-slate-700 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span>पहले से मौजूद किसान मिले ({sellerSuggestions.length}):</span>
+              </span>
+              <span className="text-3xs text-slate-500">क्लिक करके सीधे ऑटो-फिल करें</span>
+            </div>
+            <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pt-0.5">
+              {sellerSuggestions.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => handleSelectSeller(s)}
+                  className="px-3 py-2 bg-white hover:bg-emerald-50 hover:border-emerald-300 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 flex items-center gap-2.5 transition-all cursor-pointer shadow-2xs text-left group"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-2xs shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                    {s.name.slice(0, 1)}
+                  </div>
+                  <div>
+                    <div className="font-bold text-slate-900 group-hover:text-emerald-800 leading-tight">
+                      {s.name}
+                    </div>
+                    <div className="text-3xs text-slate-500 mt-0.5">
+                      {s.mobile ? `📞 ${s.mobile}` : ''} {s.village ? `• 📍 ${s.village}` : ''}
+                    </div>
+                  </div>
+                  <div className="ml-1 pl-2 border-l border-slate-100">
+                    {Number(s.balance_due) > 0 ? (
+                      <span className="text-3xs text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-bold whitespace-nowrap">
+                        बकाया: {formatCurrency(s.balance_due)}
+                      </span>
+                    ) : (
+                      <span className="text-3xs text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-bold whitespace-nowrap">
+                        खाता चुकता
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Selected Existing Seller Profile Card */}
+        {selectedSeller && (
+          <div className="p-3.5 bg-emerald-50/70 border border-emerald-200/90 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                <UserCheck className="w-5 h-5" />
+              </div>
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-bold text-slate-900 text-sm sm:text-base">{selectedSeller.name}</span>
+                  <span className="bg-emerald-100 text-emerald-800 text-3xs font-bold px-2 py-0.5 rounded-full border border-emerald-200">
+                    सत्यापित किसान
+                  </span>
+                </div>
+                <div className="text-xs text-slate-600 font-medium">
+                  {selectedSeller.mobile ? `📞 ${selectedSeller.mobile}` : ''}
+                  {selectedSeller.village ? ` • 📍 ${selectedSeller.village}` : ''}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 text-2xs text-slate-500 pt-1">
+                  <span>कुल खरीद: <strong className="text-slate-700 font-semibold">{selectedSeller.total_purchases_count || 0} बार</strong></span>
+                  <span>•</span>
+                  <span>कुल तौल: <strong className="text-slate-700 font-semibold">{Number(selectedSeller.total_weight_kg || 0).toFixed(1)} kg</strong></span>
+                  <span>•</span>
+                  <span>
+                    बकाया उधारी:{' '}
+                    <strong
+                      className={`font-bold ${
+                        Number(selectedSeller.balance_due) > 0 ? 'text-amber-700' : 'text-emerald-700'
+                      }`}
+                    >
+                      {formatCurrency(selectedSeller.balance_due || 0)}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleClearSeller}
+              className="self-end sm:self-auto px-3.5 py-1.5 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+            >
+              बदलें / नया किसान
+            </button>
+          </div>
+        )}
       </div>
 
       {/* STEP 2: Grain Details & Deal Rate */}

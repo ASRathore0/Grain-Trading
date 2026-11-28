@@ -309,7 +309,7 @@ export const translations = {
     deduction_placeholder: '0.000',
     deduction_hint: 'Moisture, dust, sack tare allowance',
     net_weight_label: 'Net Payable Weight',
-    total_purchase_value: 'Total Purchase Amount',
+    total_purchase_value: 'Total Amount',
 
     // Step 5: Payment
     payment_section_title: 'Payment Details',
