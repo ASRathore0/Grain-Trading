@@ -7,5 +7,5 @@ return [
     'DB_PORT' => '3306',
     'DB_NAME' => 'u604295259_Grain',       // Your Hostinger database name
     'DB_USER' => 'u604295259_Mill',        // Your Hostinger database user
-    'DB_PASS' => 'YOUR_DATABASE_PASSWORD', // The password you created in Hostinger
+    'DB_PASS' => 'Amit!12345', // The password you created in Hostinger
 ];
