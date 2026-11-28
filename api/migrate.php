@@ -91,7 +91,15 @@ try {
         try {
             foreach ($statements as $statement) {
                 if (!empty($statement)) {
-                    $pdo->exec($statement);
+                    try {
+                        $pdo->exec($statement);
+                    } catch (PDOException $pe) {
+                        // Ignore harmless duplicate column (1060), duplicate key (1061), or unknown column in fallback update (1054)
+                        $code = (int)($pe->errorInfo[1] ?? 0);
+                        if (!in_array($code, [1060, 1061, 1054], true)) {
+                            throw $pe;
+                        }
+                    }
                 }
             }
 

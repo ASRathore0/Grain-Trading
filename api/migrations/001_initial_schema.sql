@@ -58,13 +58,13 @@ CREATE TABLE IF NOT EXISTS `purchases` (
 CREATE TABLE IF NOT EXISTS `purchase_packets` (
   `id` INT AUTO_INCREMENT PRIMARY KEY,
   `purchase_id` INT NOT NULL,
-  `packet_serial` INT NOT NULL,
+  `serial_no` INT NOT NULL DEFAULT 1,
   `packet_weight` DECIMAL(8, 3) NOT NULL,
-  `deal_rate` DECIMAL(10, 2) NOT NULL,
+  `rate_applied` DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
   `packet_amount` DECIMAL(10, 2) NOT NULL,
   `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (`purchase_id`) REFERENCES `purchases`(`id`) ON DELETE CASCADE,
-  INDEX `idx_purchase_packet` (`purchase_id`, `packet_serial`)
+  INDEX `idx_purchase_packet` (`purchase_id`, `serial_no`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS `payments` (
@@ -72,10 +72,9 @@ CREATE TABLE IF NOT EXISTS `payments` (
   `purchase_id` INT NOT NULL,
   `seller_id` INT NOT NULL,
   `amount` DECIMAL(12, 2) NOT NULL,
-  `payment_date` DATE NOT NULL,
-  `payment_time` TIME NOT NULL,
+  `payment_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `payment_mode` ENUM('Cash', 'UPI', 'Bank Transfer', 'Other') DEFAULT 'Cash',
-  `reference_note` VARCHAR(255) DEFAULT '',
+  `notes` VARCHAR(255) DEFAULT '',
   `created_at` DATETIME DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (`purchase_id`) REFERENCES `purchases`(`id`) ON DELETE CASCADE,
   FOREIGN KEY (`seller_id`) REFERENCES `sellers`(`id`) ON DELETE RESTRICT,
