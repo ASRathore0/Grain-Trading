@@ -1,6 +1,5 @@
 -- Grain Trader Database Schema
-CREATE DATABASE IF NOT EXISTS `grain_trader_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `grain_trader_db`;
+-- Tables will be created directly in your active database (e.g. Hostinger u604295259_Grain)
 
 -- Settings table
 CREATE TABLE IF NOT EXISTS `settings` (

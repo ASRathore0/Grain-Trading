@@ -1,4 +1,5 @@
-USE `grain_trader_db`;
+-- Grain Trader Initial Seed Data
+-- Imported directly into your active database
 
 -- Seed default settings
 INSERT INTO `settings` (`key`, `value`) VALUES

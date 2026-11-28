@@ -1,11 +1,11 @@
 <?php
-// api/config.example.php - Example database configuration for Hostinger production
-// Duplicate this file as api/config.php on your server and fill in your Hostinger MySQL details.
+// api/config.example.php - Hostinger production database configuration
+// Rename or copy this file to api/config.php and enter your password.
 
 return [
-    'DB_HOST' => 'localhost',              // Hostinger MySQL host (usually localhost)
+    'DB_HOST' => 'localhost',              // Hostinger standard local connection (or 'srv677.hstgr.io')
     'DB_PORT' => '3306',
-    'DB_NAME' => 'u123456789_grain_db',    // Your Hostinger database name
-    'DB_USER' => 'u123456789_grain_user',  // Your Hostinger database user
-    'DB_PASS' => 'YourStrongDbPassword123!', // Your Hostinger database user password
+    'DB_NAME' => 'u604295259_Grain',       // Your Hostinger database name
+    'DB_USER' => 'u604295259_Mill',        // Your Hostinger database user
+    'DB_PASS' => 'YOUR_DATABASE_PASSWORD', // The password you created in Hostinger
 ];
